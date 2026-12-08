@@ -6,8 +6,14 @@
 <title>우리반 글쓰기</title>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Hahmlet:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
+    --ui-font:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    --write-font:'Gowun Batang',serif; --write-scale:1;
     --primary:#4f7cff; --primary-dark:#3a5fd9; --bg:#f6f8fc; --card:#ffffff;
     --text:#2b2f3a; --muted:#7a8194; --border:#e3e7f0; --good:#2fa86b; --warn:#e08a2c;
     --btn-secondary-bg:#eef1f8; --btn-secondary-text:#2b2f3a;
@@ -23,7 +29,7 @@
     --btn-secondary-bg:#343846; --btn-secondary-text:#eef0f5;
   }
   *{box-sizing:border-box;}
-  body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--text);}
+  body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
   .previewBanner{background:#fff2e0;color:#8a5a12;text-align:center;font-size:13px;padding:8px;font-weight:600;}
   header{background:var(--primary);color:#fff;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
   header h1{margin:0;font-size:20px;}
@@ -37,7 +43,12 @@
   .topic-item .title{font-weight:700;}
   .topic-item .count{color:var(--muted);font-size:13px;}
   input[type=text], input[type=password], textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;font-size:15px;font-family:inherit;background:var(--card);color:var(--text);}
-  textarea{min-height:220px;resize:none;line-height:1.6;overflow:hidden;}
+  textarea{min-height:220px;resize:none;line-height:1.85;overflow:hidden;font-family:var(--write-font);font-size:calc(16px * var(--write-scale));}
+  select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;font-family:inherit;background:var(--card);color:var(--text);}
+  input[type=date]{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;font-family:inherit;background:var(--card);color:var(--text);}
+  /* 학생 글이 보이는 곳은 모두 '글씨체' 설정을 따라요 */
+  .sub-item .text, .orig-ref, .previewDiff, .fb-teacher{font-family:var(--write-font);}
+  .font-sample{margin-top:10px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-family:var(--write-font);font-size:calc(16px * var(--write-scale));line-height:1.85;white-space:pre-wrap;}
   label{display:block;margin:10px 0 4px;font-size:14px;color:var(--muted);font-weight:600;}
   button.btn{background:var(--primary);color:#fff;border:none;padding:12px 18px;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px;}
   button.btn:hover{background:var(--primary-dark);}
@@ -48,7 +59,8 @@
   .checkbox-row input{width:auto;}
   .fb-section{border-radius:10px;padding:14px 16px;margin-top:12px;white-space:pre-wrap;line-height:1.7;font-size:14px;}
   .fb-content{background:#eef7f0;color:#1c3d2a;border:1px solid #cdebd8;}
-  .fb-teacher{background:#fff8f0;color:#3a2c1c;border:1px solid #f3ddc0;line-height:1.8;font-size:14px;white-space:pre-wrap;}
+  .fb-teacher{background:#fff8f0;color:#3a2c1c;border:1px solid #f3ddc0;line-height:1.85;font-size:calc(15px * var(--write-scale));white-space:pre-wrap;}
+  .fb-teacher .fb-label{font-family:var(--ui-font);font-size:13px;}
   .fb-label{font-weight:800;font-size:13px;margin-bottom:6px;display:block;}
   .badge{display:inline-block;font-size:12px;padding:3px 9px;border-radius:20px;font-weight:700;}
   .badge.wait{background:#fff2e0;color:var(--warn);}
@@ -56,7 +68,7 @@
   .badge.sent{background:#e6edff;color:#3a5fd9;}
   .sub-item{border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
   .sub-item .meta{font-size:13px;color:var(--muted);margin-bottom:6px;}
-  .sub-item .text{white-space:pre-wrap;line-height:1.6;font-size:14px;margin:8px 0;}
+  .sub-item .text{white-space:pre-wrap;line-height:1.85;font-size:calc(15px * var(--write-scale));margin:8px 0;}
   .back{background:none;border:none;color:var(--primary);cursor:pointer;font-size:14px;margin-bottom:12px;padding:0;}
   .loading{color:var(--muted);font-size:14px;}
   .empty{color:var(--muted);text-align:center;padding:30px 0;font-size:14px;}
@@ -110,8 +122,83 @@
   .notice{font-size:13px;color:var(--muted);background:var(--bg);border:1px dashed var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;}
   .toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
   .toolbar button{background:var(--btn-secondary-bg);color:var(--btn-secondary-text);border:1px solid var(--border);padding:7px 12px;border-radius:7px;font-size:13px;cursor:pointer;}
-  .previewDiff{border:1px solid var(--border);border-radius:8px;padding:14px;min-height:100px;white-space:pre-wrap;line-height:1.8;font-size:15px;background:var(--bg);color:var(--text);margin-top:14px;}
-  .orig-ref{font-size:13px;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-bottom:14px;}
+  .previewDiff{border:1px solid var(--border);border-radius:8px;padding:14px;min-height:100px;white-space:pre-wrap;line-height:1.85;font-size:calc(15px * var(--write-scale));background:var(--bg);color:var(--text);margin-top:14px;}
+  .orig-ref{font-size:calc(14px * var(--write-scale));line-height:1.8;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-bottom:14px;}
+
+  /* ====================== 인쇄용 글 모음 ====================== */
+  main.wide{max-width:960px;}
+  .print-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px;}
+  .print-checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;}
+  .print-checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-weight:500;cursor:pointer;}
+  .print-preview{background:#d5d9e2;border-radius:14px;padding:22px 0 4px;}
+  .print-page{
+    --pf:'Gowun Batang',serif; --ps:1;
+    background:#fff;color:#23262e;width:210mm;max-width:calc(100% - 24px);min-height:297mm;
+    margin:0 auto 22px;padding:16mm 15mm;box-shadow:0 6px 22px rgba(20,30,60,.18);
+    font-family:var(--ui-font);font-size:13px;line-height:1.5;
+  }
+  .pp-top{display:flex;justify-content:space-between;align-items:flex-end;font-size:11.5px;color:#7a8194;border-bottom:1px solid #d9dde6;padding-bottom:6px;letter-spacing:.02em;}
+  .pp-top b{color:#23262e;font-weight:700;}
+  .pp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:18px 0 14px;}
+  .pp-name{font-family:var(--pf);font-size:30px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.2;}
+  .pp-name small{font-size:15px;color:#7a8194;font-weight:400;margin-right:6px;}
+  .pp-sub{font-size:12.5px;color:#7a8194;margin-top:4px;}
+  .pp-rate{text-align:right;min-width:150px;}
+  .pp-rate-num{font-family:var(--pf);font-size:28px;font-weight:700;line-height:1;}
+  .pp-rate-num span{font-size:14px;color:#7a8194;font-weight:400;}
+  .pp-bar{height:7px;background:#eceff5;border-radius:6px;overflow:hidden;margin-top:6px;}
+  .pp-bar i{display:block;height:100%;background:#4f7cff;border-radius:6px;}
+  .pp-check{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px;}
+  .pp-check th{background:#f2f4f9;color:#555c6e;font-weight:700;text-align:left;padding:7px 8px;border-top:1.5px solid #23262e;border-bottom:1px solid #c9cfdb;}
+  .pp-check td{padding:6px 8px;border-bottom:1px solid #e3e7ef;vertical-align:middle;}
+  .pp-check td.c, .pp-check th.c{text-align:center;white-space:nowrap;}
+  .pp-check tr.miss td{background:#fff0ee;}
+  .pp-check tr.miss td.st{color:#c0392b;font-weight:800;}
+  .pp-check tr.absent td{color:#9aa0ae;}
+  .st-done{color:#2b8a57;font-weight:700;}
+  .st-sub{color:#2b5fd9;font-weight:700;}
+  .st-draft{color:#b8741a;font-weight:700;}
+  .pp-section{font-size:12px;font-weight:800;color:#7a8194;letter-spacing:.08em;margin:26px 0 4px;border-bottom:1px solid #d9dde6;padding-bottom:5px;}
+  .pp-entry{margin-top:20px;position:relative;}
+  .pp-entry-head{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px solid #23262e;padding-bottom:5px;break-after:avoid;page-break-after:avoid;}
+  .pp-entry-no{font-family:var(--pf);font-size:13px;color:#9aa0ae;font-weight:700;}
+  .pp-entry-title{font-family:var(--pf);font-size:17px;font-weight:700;flex:1;}
+  .pp-entry-date{font-size:11.5px;color:#7a8194;white-space:nowrap;}
+  .pp-entry-text{font-family:var(--pf);font-size:calc(15px * var(--ps));line-height:2.1;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding:6px 2px 0;}
+  .pp-entry-text.lined{
+    background-image:linear-gradient(to bottom, transparent calc(2.1em - 1px), #dde2ec calc(2.1em - 1px));
+    background-size:100% 2.1em;background-position:0 6px;
+  }
+  .pp-stamp{position:absolute;right:6px;top:34px;width:68px;height:68px;border:2.5px solid #d64541;border-radius:50%;color:#d64541;
+    display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:13px;line-height:1.15;
+    transform:rotate(-14deg);opacity:.85;background:rgba(255,255,255,.6);}
+  .pp-fb{margin-top:8px;border:1px solid #f0d9bd;background:#fffaf3;border-radius:6px;padding:8px 12px;font-family:var(--pf);font-size:calc(13.5px * var(--ps));line-height:1.9;white-space:pre-wrap;}
+  .pp-fb b.lbl{display:block;font-family:var(--ui-font);font-size:11px;color:#a0702a;margin-bottom:2px;}
+  .pp-empty{color:#9aa0ae;text-align:center;padding:30px 0;font-size:13px;}
+  .pp-grid{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;table-layout:fixed;}
+  .pp-grid th, .pp-grid td{border:1px solid #cfd5e0;text-align:center;padding:4px 2px;}
+  .pp-grid th{background:#f2f4f9;font-weight:700;color:#555c6e;}
+  .pp-grid td.nm{text-align:left;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pp-grid td.miss{background:#fff0ee;color:#c0392b;font-weight:800;}
+  .pp-grid td.absent{background:#f0f1f4;color:#9aa0ae;}
+  .pp-grid td.done{color:#2b8a57;font-weight:800;}
+  .pp-grid td.sub{color:#2b5fd9;font-weight:800;}
+  .pp-grid td.draft{color:#b8741a;font-weight:800;}
+  .pp-legend{columns:2;column-gap:24px;font-size:11.5px;margin-top:12px;padding-left:0;list-style:none;}
+  .pp-legend li{break-inside:avoid;margin-bottom:2px;}
+  .pp-legend b{display:inline-block;min-width:20px;color:#4f7cff;}
+
+  @media print{
+    @page{size:A4;margin:14mm 13mm;}
+    *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}
+    body{background:#fff !important;}
+    header, .no-print, #toastMsg{display:none !important;}
+    main, main.wide{max-width:none;margin:0;padding:0;}
+    .print-preview{background:none;padding:0;border-radius:0;}
+    .print-page{width:auto;max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;break-after:page;page-break-after:always;}
+    .print-page:last-child{break-after:auto;page-break-after:auto;}
+    .pp-check tr, .pp-grid tr{break-inside:avoid;}
+  }
 </style>
 </head>
 <body>
@@ -141,6 +228,32 @@ const STUDENT_KEY = "wfStudentInfo";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+
+/* ---------------- 글씨체 ---------------- */
+const FONT_OPTIONS = {
+  gowunBatang:   { label:'고운바탕 · 책처럼 단정한 글씨',     css:"'Gowun Batang', serif",       scale:1 },
+  nanumMyeongjo: { label:'나눔명조 · 또렷한 명조체',          css:"'Nanum Myeongjo', serif",     scale:1 },
+  hahmlet:       { label:'함렛 · 세련된 잡지 느낌',           css:"'Hahmlet', serif",            scale:0.96 },
+  gowunDodum:    { label:'고운돋움 · 부드럽고 깔끔한 고딕',    css:"'Gowun Dodum', sans-serif",   scale:1 },
+  penScript:     { label:'나눔손글씨 펜 · 손으로 쓴 느낌',     css:"'Nanum Pen Script', cursive", scale:1.4 },
+};
+const DEFAULT_FONT = 'gowunBatang';
+const FONT_CACHE_KEY = 'wfWriteFont';
+let currentWriteFont = DEFAULT_FONT;
+function fontOf(key){ return FONT_OPTIONS[key] || FONT_OPTIONS[DEFAULT_FONT]; }
+function applyWriteFont(key){
+  if(!FONT_OPTIONS[key]) key = DEFAULT_FONT;
+  currentWriteFont = key;
+  const f = fontOf(key);
+  document.documentElement.style.setProperty('--write-font', f.css);
+  document.documentElement.style.setProperty('--write-scale', f.scale);
+  try{ localStorage.setItem(FONT_CACHE_KEY, key); }catch(e){}
+}
+function fontSelectHtml(id, selected){
+  return `<select id="${id}">${Object.entries(FONT_OPTIONS).map(([k,f]) => `<option value="${k}" ${k===selected?'selected':''}>${f.label}</option>`).join('')}</select>`;
+}
+try{ applyWriteFont(localStorage.getItem(FONT_CACHE_KEY) || DEFAULT_FONT); }catch(e){ applyWriteFont(DEFAULT_FONT); }
+db.ref(`${DB_ROOT}/settings/writingFont`).once('value').then(s => { if(s.val()) applyWriteFont(s.val()); }).catch(()=>{});
 
 function saveStudentInfo(student){ localStorage.setItem(STUDENT_KEY, JSON.stringify(student)); }
 function loadStudentInfo(){ try{ return JSON.parse(localStorage.getItem(STUDENT_KEY)||'null'); }catch(e){ return null; } }
@@ -678,12 +791,41 @@ function renderTeacherHome(){
       <div id="rosterSaveStatus" style="margin-top:8px;font-size:13px;color:var(--good);"></div>
     </div>
     <div class="card">
-      <h2>📤 학생 글 모음 내보내기</h2>
-      <div class="notice">지금까지 학생들이 쓴 모든 글(주제·날짜·선생님 첨삭 여부 포함)을 번호순으로 정리해서 텍스트 파일로 내려받아요. 백업용으로도, 학기말 정리용으로도 쓰실 수 있어요.</div>
-      <button class="btn secondary" id="exportBtn">전체 글 내보내기 (.txt)</button>
+      <h2>🔤 글씨체</h2>
+      <div class="notice">학생 글이 보이는 곳(글쓰기 칸, 제출한 글, 추천 글, 첨삭)에 쓰는 글씨체예요. 저장하면 학생 화면에도 적용돼요.</div>
+      ${fontSelectHtml('fontSelect', currentWriteFont)}
+      <div class="font-sample" id="fontSample">  오늘 쉬는 시간에 친구와 다퉜다. 처음에는 너무 화가 나서 말도 하기 싫었다.
+그런데 집에 와서 생각해 보니 내가 먼저 사과하면 좋겠다는 생각이 들었다.</div>
+      <button class="btn secondary" id="saveFontBtn">글씨체 저장</button>
+      <div id="fontSaveStatus" style="margin-top:8px;font-size:13px;color:var(--good);"></div>
+    </div>
+    <div class="card">
+      <h2>🖨️ 학생 글 모음 인쇄 · 내보내기</h2>
+      <div class="notice">학생마다 한 장씩 <b>주제별로 썼는지·안 썼는지 체크표</b>와 쓴 글을 묶어서 인쇄해요. 학기말 문집, 상담 자료, 가정 통신용으로 쓰실 수 있어요. PDF로 저장할 수도 있어요.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" id="printBtn" style="flex:1;">🖨️ 정리해서 인쇄하기</button>
+        <button class="btn secondary" id="exportBtn" style="flex:1;">텍스트 파일로 받기 (.txt)</button>
+      </div>
       <div id="exportStatus" style="margin-top:8px;font-size:13px;color:var(--muted);"></div>
     </div>
   `;
+  const fontSelect = document.getElementById('fontSelect');
+  const previewFont = () => {
+    const f = fontOf(fontSelect.value);
+    const el = document.getElementById('fontSample');
+    el.style.fontFamily = f.css;
+    el.style.fontSize = `calc(16px * ${f.scale})`;
+  };
+  fontSelect.onchange = previewFont;
+  previewFont();
+  document.getElementById('saveFontBtn').onclick = () => {
+    const key = fontSelect.value;
+    db.ref(`${DB_ROOT}/settings/writingFont`).set(key).then(() => {
+      applyWriteFont(key);
+      document.getElementById('fontSaveStatus').textContent = '저장했어요! 학생들은 사이트를 새로 열면 바뀐 글씨체로 보여요.';
+    }).catch(() => showMsg('저장하지 못했어요. 다시 시도해주세요.'));
+  };
+  document.getElementById('printBtn').onclick = () => { state.view = 'teacherPrint'; render(); };
   document.getElementById('addTopicBtn').onclick = () => {
     const title = document.getElementById('newTopicInput').value.trim();
     const description = document.getElementById('newTopicDescInput').value.trim();
@@ -1219,9 +1361,257 @@ function renderTeacherMarkup(){
   });
 }
 
+/* ---------------- 선생님: 글 모음 인쇄 ---------------- */
+const PRINT_PREF_KEY = 'wfPrintPrefs';
+function loadPrintPrefs(){ try{ return JSON.parse(localStorage.getItem(PRINT_PREF_KEY) || '{}'); }catch(e){ return {}; } }
+function savePrintPrefs(p){ try{ localStorage.setItem(PRINT_PREF_KEY, JSON.stringify(p)); }catch(e){} }
+
+function renderTeacherPrint(){
+  app.innerHTML = `
+    <div class="no-print">
+      <button class="back" id="backBtn">‹ 선생님 홈으로</button>
+      <div class="card"><div class="loading">학생 글을 모으는 중이에요...</div></div>
+    </div>
+  `;
+  document.getElementById('backBtn').onclick = () => { state.view='teacherHome'; render(); };
+
+  Promise.all([
+    db.ref(`${DB_ROOT}/topics`).once('value'),
+    db.ref(`${DB_ROOT}/submissions`).once('value'),
+    db.ref(`${DB_ROOT}/settings/roster`).once('value')
+  ]).then(([topicSnap, subSnap, rosterSnap]) => {
+    if(state.view !== 'teacherPrint') return;
+    const topics = topicSnap.val() || {};
+    const subsAll = subSnap.val() || {};
+    const rs = rosterSnap.val() || { max: 25, excluded: [23] };
+    const rosterMax = Number(rs.max) || 25;
+    const rosterEx = (rs.excluded || []).map(Number);
+    const rosterNums = [];
+    for(let n = 1; n <= rosterMax; n++) if(!rosterEx.includes(n)) rosterNums.push(n);
+
+    // 번호 -> 이름, 주제 -> 번호 -> 글 (제출한 글이 임시저장보다 우선)
+    const nameByNum = {};
+    const subBy = {};
+    Object.entries(subsAll).forEach(([topicId, m]) => {
+      if(!topics[topicId]) return;
+      subBy[topicId] = {};
+      Object.values(m || {}).forEach(s => {
+        if(!s) return;
+        const num = String(s.number).trim();
+        if(s.name) nameByNum[num] = s.name;
+        const prev = subBy[topicId][num];
+        if(!prev || (prev.submitted === false && s.submitted !== false)) subBy[topicId][num] = s;
+      });
+    });
+
+    const today = todayStr();
+    const allTopicIds = Object.keys(topics)
+      .filter(id => topicDateStr(topics[id]) <= today)
+      .sort((a,b) => topicDateStr(topics[a]).localeCompare(topicDateStr(topics[b])) || (topics[a].createdAt||0) - (topics[b].createdAt||0));
+    const firstDate = allTopicIds.length ? topicDateStr(topics[allTopicIds[0]]) : today;
+
+    const saved = loadPrintPrefs();
+    const prefs = {
+      className: saved.className || '',
+      student: 'all',
+      from: firstDate,
+      to: today,
+      font: saved.font || currentWriteFont,
+      overview: saved.overview !== false,
+      lined: saved.lined !== false,
+      stamp: saved.stamp !== false,
+      feedback: !!saved.feedback,
+    };
+
+    app.innerHTML = `
+      <div class="no-print">
+        <button class="back" id="backBtn">‹ 선생님 홈으로</button>
+        <div class="card">
+          <h2>🖨️ 글 모음 인쇄하기</h2>
+          <div class="print-opts">
+            <div><label>학급 이름 (맨 위에 찍혀요)</label><input type="text" id="pClass" placeholder="예: 5학년 4반" value="${esc(prefs.className)}"></div>
+            <div><label>학생</label>
+              <select id="pStudent">
+                <option value="all">전체 학생 (한 명당 한 장씩)</option>
+                ${rosterNums.map(n => `<option value="${n}">${n}번 ${esc(nameByNum[String(n)] || '')}</option>`).join('')}
+              </select>
+            </div>
+            <div><label>기간 시작</label><input type="date" id="pFrom" value="${prefs.from}" style="width:100%;"></div>
+            <div><label>기간 끝</label><input type="date" id="pTo" value="${prefs.to}" style="width:100%;"></div>
+            <div style="grid-column:1/-1;"><label>인쇄 글씨체</label>${fontSelectHtml('pFont', prefs.font)}</div>
+          </div>
+          <div class="print-checks">
+            <label><input type="checkbox" id="pOverview" ${prefs.overview?'checked':''}> 맨 앞에 학급 전체 제출 현황표</label>
+            <label><input type="checkbox" id="pLined" ${prefs.lined?'checked':''}> 줄 공책 배경</label>
+            <label><input type="checkbox" id="pStamp" ${prefs.stamp?'checked':''}> 완료한 글에 '참 잘했어요' 도장</label>
+            <label><input type="checkbox" id="pFeedback" ${prefs.feedback?'checked':''}> 선생님 첨삭(빨간 글씨)도 함께</label>
+          </div>
+          <button class="btn" id="doPrintBtn" style="width:100%;">🖨️ 인쇄하기</button>
+          <div class="notice" style="margin:12px 0 0;">인쇄 창에서 <b>대상 → PDF로 저장</b>을 고르면 PDF 파일로 받을 수 있어요. 색과 줄이 안 나오면 인쇄 창의 <b>설정 더보기 → 배경 그래픽</b>을 켜주세요.</div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin:0 4px 8px;" id="pCount"></div>
+      </div>
+      <div class="print-preview" id="printPreview"></div>
+    `;
+    document.getElementById('backBtn').onclick = () => { state.view='teacherHome'; render(); };
+
+    function readPrefs(){
+      prefs.className = document.getElementById('pClass').value.trim();
+      prefs.student = document.getElementById('pStudent').value;
+      prefs.from = document.getElementById('pFrom').value || firstDate;
+      prefs.to = document.getElementById('pTo').value || today;
+      prefs.font = document.getElementById('pFont').value;
+      prefs.overview = document.getElementById('pOverview').checked;
+      prefs.lined = document.getElementById('pLined').checked;
+      prefs.stamp = document.getElementById('pStamp').checked;
+      prefs.feedback = document.getElementById('pFeedback').checked;
+      const { student, from, to, ...keep } = prefs;
+      savePrintPrefs(keep);
+    }
+
+    function statusOf(topicId, n){
+      const absent = topics[topicId].absent || {};
+      if(absent[n]) return { k:'absent' };
+      const s = (subBy[topicId] || {})[String(n)];
+      if(!s) return { k:'none' };
+      if(s.submitted === false) return { k:'draft', s };
+      return { k: s.teacherDone ? 'done' : 'sub', s };
+    }
+
+    function buildPreview(){
+      readPrefs();
+      const f = fontOf(prefs.font);
+      const topicIds = allTopicIds.filter(id => { const d = topicDateStr(topics[id]); return d >= prefs.from && d <= prefs.to; });
+      const title = `${prefs.className ? esc(prefs.className) + ' ' : '우리반 '}글쓰기 모음`;
+      const period = `${prefs.from.replace(/-/g,'.')} ~ ${prefs.to.replace(/-/g,'.')}`;
+      const topLine = `<div class="pp-top"><b>${title}</b><span>${period}</span></div>`;
+      const nums = prefs.student === 'all' ? rosterNums : [Number(prefs.student)];
+      const pages = [];
+
+      // 1) 학급 전체 현황표
+      if(prefs.overview && prefs.student === 'all' && topicIds.length){
+        const rows = nums.map(n => {
+          let written = 0, counted = 0;
+          const cells = topicIds.map(id => {
+            const st = statusOf(id, n);
+            if(st.k !== 'absent') counted++;
+            if(st.k === 'done' || st.k === 'sub') written++;
+            const map = { done:['done','○'], sub:['sub','△'], draft:['draft','✎'], none:['miss','✕'], absent:['absent','결'] };
+            const [cls, mark] = map[st.k];
+            return `<td class="${cls}">${mark}</td>`;
+          }).join('');
+          return `<tr><td class="nm">${n} ${esc(nameByNum[String(n)] || '')}</td>${cells}<td><b>${written}</b>/${counted}</td></tr>`;
+        }).join('');
+        pages.push(`
+          <div class="print-page">
+            ${topLine}
+            <div class="pp-head"><div><h1 class="pp-name">학급 제출 현황</h1><div class="pp-sub">주제 ${topicIds.length}개 · 학생 ${nums.length}명</div></div></div>
+            <table class="pp-grid">
+              <colgroup><col style="width:${topicIds.length > 18 ? 78 : 92}px">${topicIds.map(()=>'<col>').join('')}<col style="width:46px"></colgroup>
+              <thead><tr><th>번호 이름</th>${topicIds.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>작성</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="pp-sub" style="margin-top:8px;">○ 완료 · △ 제출(확인 전) · ✎ 쓰다 만 글 · <span style="color:#c0392b;font-weight:700;">✕ 안 씀</span> · 결 결석</div>
+            <ol class="pp-legend">${topicIds.map((id,i)=>`<li><b>${i+1}</b> ${esc(topics[id].title)} <span style="color:#9aa0ae;">(${topicDateStr(topics[id]).slice(5).replace('-','/')})</span></li>`).join('')}</ol>
+          </div>
+        `);
+      }
+
+      // 2) 학생별 페이지
+      nums.forEach(n => {
+        const name = nameByNum[String(n)] || '';
+        const list = topicIds.map(id => ({ id, topic: topics[id], ...statusOf(id, n) }));
+        const counted = list.filter(x => x.k !== 'absent').length;
+        const written = list.filter(x => x.k === 'done' || x.k === 'sub').length;
+        const doneCnt = list.filter(x => x.k === 'done').length;
+        const missCnt = list.filter(x => x.k === 'none' || x.k === 'draft').length;
+        const pct = counted ? Math.round(written / counted * 100) : 0;
+
+        const rowHtml = list.map((x, i) => {
+          let st = '', chk = '<span style="color:#b6bbc6;">–</span>', cls = '';
+          if(x.k === 'done'){ st = '<span class="st-done">○ 냈어요</span>'; chk = '<span class="st-done">✓ 완료</span>'; }
+          else if(x.k === 'sub'){ st = '<span class="st-sub">○ 냈어요</span>'; chk = x.s.teacherSent ? '<span class="st-draft">고쳐 쓰는 중</span>' : '<span style="color:#7a8194;">확인 전</span>'; }
+          else if(x.k === 'draft'){ st = '<span class="st-draft">✎ 쓰다 말았어요</span>'; cls = 'miss'; }
+          else if(x.k === 'none'){ st = '✕ 안 썼어요'; cls = 'miss'; }
+          else { st = '결석'; cls = 'absent'; }
+          return `<tr class="${cls}"><td class="c" style="color:#9aa0ae;">${i+1}</td><td class="c">${topicDateStr(x.topic).slice(5).replace('-','/')}</td><td>${esc(x.topic.title)}</td><td class="c st">${st}</td><td class="c">${chk}</td></tr>`;
+        }).join('');
+
+        const entries = list.filter(x => x.k === 'done' || x.k === 'sub');
+        const entryHtml = entries.map((x, i) => {
+          const fb = prefs.feedback ? (x.s.teacherMarkup || x.s.prevTeacherMarkup) : null;
+          return `
+            <div class="pp-entry">
+              <div class="pp-entry-head">
+                <span class="pp-entry-no">${String(i+1).padStart(2,'0')}</span>
+                <span class="pp-entry-title">${esc(x.topic.title)}</span>
+                <span class="pp-entry-date">${topicDateStr(x.topic).replace(/-/g,'.')}</span>
+              </div>
+              ${prefs.stamp && x.k === 'done' ? `<div class="pp-stamp">참<br>잘했어요</div>` : ''}
+              <div class="pp-entry-text ${prefs.lined ? 'lined' : ''}">${esc(x.s.text || '')}</div>
+              ${fb ? `<div class="pp-fb"><b class="lbl">선생님 첨삭</b>${fb}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        pages.push(`
+          <div class="print-page">
+            ${topLine}
+            <div class="pp-head">
+              <div>
+                <h1 class="pp-name"><small>${n}번</small>${name ? esc(name) : '<span style="color:#c9cfdb;">__________</span>'}</h1>
+                <div class="pp-sub">주제 ${counted}개 중 <b style="color:#23262e;">${written}개</b> 냈어요 · 선생님 확인 완료 ${doneCnt}개${missCnt ? ` · <b style="color:#c0392b;">아직 안 낸 글 ${missCnt}개</b>` : ''}</div>
+              </div>
+              <div class="pp-rate">
+                <div class="pp-rate-num">${pct}<span>%</span></div>
+                <div class="pp-bar"><i style="width:${pct}%;background:${pct >= 80 ? '#2fa86b' : pct >= 50 ? '#4f7cff' : '#e08a2c'};"></i></div>
+              </div>
+            </div>
+            ${topicIds.length ? `
+              <table class="pp-check">
+                <thead><tr><th class="c" style="width:28px;">#</th><th class="c" style="width:52px;">날짜</th><th>주제</th><th class="c" style="width:104px;">글쓰기</th><th class="c" style="width:90px;">선생님 확인</th></tr></thead>
+                <tbody>${rowHtml}</tbody>
+              </table>` : `<div class="pp-empty">이 기간에는 주제가 없어요.</div>`}
+            ${entries.length ? `<div class="pp-section">내가 쓴 글 · ${entries.length}편</div>${entryHtml}` : (topicIds.length ? `<div class="pp-empty">이 기간에 낸 글이 없어요.</div>` : '')}
+          </div>
+        `);
+      });
+
+      const preview = document.getElementById('printPreview');
+      preview.innerHTML = pages.join('');
+      preview.querySelectorAll('.print-page').forEach(p => {
+        p.style.setProperty('--pf', f.css);
+        p.style.setProperty('--ps', f.scale);
+      });
+      document.getElementById('pCount').textContent = `미리보기 · ${nums.length}명${prefs.overview && prefs.student === 'all' && topicIds.length ? ' + 현황표' : ''} (실제 쪽수는 글 길이에 따라 늘어날 수 있어요)`;
+    }
+
+    ['pClass'].forEach(id => document.getElementById(id).addEventListener('input', buildPreview));
+    ['pStudent','pFrom','pTo','pFont','pOverview','pLined','pStamp','pFeedback']
+      .forEach(id => document.getElementById(id).addEventListener('change', buildPreview));
+
+    document.getElementById('doPrintBtn').onclick = () => {
+      buildPreview();
+      const old = document.title;
+      const who = prefs.student === 'all' ? '전체' : `${prefs.student}번${nameByNum[prefs.student] ? '_' + nameByNum[prefs.student] : ''}`;
+      document.title = `${prefs.className || '우리반'}_글쓰기모음_${who}_${todayStr()}`;
+      const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      // 웹 글꼴이 다 내려받아진 다음 인쇄
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => window.print());
+    };
+
+    buildPreview();
+  }).catch(err => {
+    console.error(err);
+    showMsg('글을 불러오지 못했어요. 다시 시도해주세요.');
+  });
+}
+
 /* ---------------- 라우터 ---------------- */
 function render(){
   if(state.view!=='teacherTopic') stopLive();
+  app.classList.toggle('wide', state.role==='teacher' && state.view==='teacherPrint');
   if(state.role==='student'){
     if(state.view==='topicList') renderTopicList();
     else if(state.view==='enterInfo') renderEnterInfo();
@@ -1235,6 +1625,7 @@ function render(){
     else if(state.view==='teacherHome') renderTeacherHome();
     else if(state.view==='teacherTopic') renderTeacherTopic();
     else if(state.view==='teacherMarkup') renderTeacherMarkup();
+    else if(state.view==='teacherPrint') renderTeacherPrint();
     else renderTeacherHome();
   }
 }
