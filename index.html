@@ -169,9 +169,12 @@
     background-image:linear-gradient(to bottom, transparent calc(2.1em - 1px), #dde2ec calc(2.1em - 1px));
     background-size:100% 2.1em;background-position:0 6px;
   }
-  .pp-stamp{position:absolute;right:6px;top:34px;width:68px;height:68px;border:2.5px solid #d64541;border-radius:50%;color:#d64541;
-    display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:13px;line-height:1.15;
-    transform:rotate(-14deg);opacity:.85;background:rgba(255,255,255,.6);}
+  .pp-head{position:relative;}
+  .pp-award{flex:none;width:118px;height:118px;border-radius:50%;border:3px solid var(--sc);color:var(--sc);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 4.5px var(--sc);transform:rotate(-10deg);opacity:.9;margin:-8px 4px -10px auto;}
+  .pp-award-top{font-family:var(--ui-font);font-size:10px;font-weight:800;letter-spacing:.06em;border-bottom:1px solid var(--sc);padding-bottom:2px;margin-bottom:4px;}
+  .pp-award-main{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:12.5px;line-height:1.3;}
   .pp-fb{margin-top:8px;border:1px solid #f0d9bd;background:#fffaf3;border-radius:6px;padding:8px 12px;font-family:var(--pf);font-size:calc(13.5px * var(--ps));line-height:1.9;white-space:pre-wrap;}
   .pp-fb b.lbl{display:block;font-family:var(--ui-font);font-size:11px;color:#a0702a;margin-bottom:2px;}
   .pp-empty{color:#9aa0ae;text-align:center;padding:30px 0;font-size:13px;}
@@ -182,6 +185,8 @@
   .pp-grid td.miss{background:#fff0ee;color:#c0392b;font-weight:800;}
   .pp-grid td.absent{background:#f0f1f4;color:#9aa0ae;}
   .pp-grid td.done{color:#2b8a57;font-weight:800;}
+  .pp-grid td.good{color:#d99a00;font-weight:800;font-size:13px;}
+  .st-good{color:#c88a00;font-weight:800;}
   .pp-grid td.sub{color:#2b5fd9;font-weight:800;}
   .pp-grid td.draft{color:#b8741a;font-weight:800;}
   .pp-legend{columns:2;column-gap:24px;font-size:11.5px;margin-top:12px;padding-left:0;list-style:none;}
@@ -648,7 +653,7 @@ function renderMyWritings(){
       let badge = '';
       if(s.optOut) badge = `<span class="badge wait">추천 금지</span>`;
       else if(s.teacherApproved) badge = `<span class="badge ok">추천 승인됨</span>`;
-      const doneBadge = s.teacherDone ? `<span class="badge ok">완료!</span>` : '';
+      const doneBadge = (s.teacherDone ? `<span class="badge ok">완료!</span>` : '') + (s.teacherGood ? ` <span class="badge" style="background:#fff3c4;color:#8a6200;">⭐ 잘했어요</span>` : '');
       const isDraftOnly = s.submitted === false;
       const draftBadge = isDraftOnly ? `<span class="badge wait">💾 임시저장 (아직 제출 안 함)</span>` : '';
       const shownText = isDraftOnly ? (s.draftText || '') : s.text;
@@ -1167,7 +1172,7 @@ function renderTeacherTopic(){
         if(s.optOut) badge = `<span class="badge wait">추천 금지</span>`;
         else if(s.teacherApproved) badge = `<span class="badge ok">추천 승인됨</span>`;
         const sentBadge = s.teacherSent ? `<span class="badge sent">첨삭 전송됨</span>` : '';
-        const doneBadge = s.teacherDone ? `<span class="badge ok">완료!</span>` : '';
+        const doneBadge = (s.teacherDone ? `<span class="badge ok">완료!</span>` : '') + (s.teacherGood ? ` <span class="badge" style="background:#fff3c4;color:#8a6200;">⭐ 잘했어요</span>` : '');
         const editingBadge = s.draftText ? `<span class="badge sent">💾 수정 중(임시저장)</span>` : '';
         return `${groupHeader}
           <div class="sub-item">
@@ -1179,6 +1184,7 @@ function renderTeacherTopic(){
             <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button class="btn small" data-markup="${id}">${s.teacherSent ? '다시 첨삭하기' : '첨삭하기'}</button>
               <button class="btn small secondary" data-done="${id}">${s.teacherDone ? '완료 취소' : '✅ 완료로 표시'}</button>
+              <button class="btn small secondary" data-good="${id}" style="${s.teacherGood ? 'background:#fff3c4;color:#8a6200;' : ''}">${s.teacherGood ? '⭐ 잘했어요 취소' : '⭐ 잘했어요'}</button>
               ${!s.optOut ? (!s.teacherApproved
                   ? `<button class="btn small secondary" data-approve="${id}">추천 승인하기</button>`
                   : `<button class="btn small secondary" data-unapprove="${id}">승인 취소</button>`) : ''}
@@ -1192,6 +1198,16 @@ function renderTeacherTopic(){
       });
       box.querySelectorAll('[data-unapprove]').forEach(b => {
         b.onclick = () => db.ref(`${DB_ROOT}/submissions/${state.topicId}/${b.dataset.unapprove}`).update({teacherApproved:false}).then(()=>renderTeacherTopic());
+      });
+      box.querySelectorAll('[data-good]').forEach(b => {
+        b.onclick = () => {
+          const subId = b.dataset.good;
+          const isGood = !!subs[subId].teacherGood;
+          db.ref(`${DB_ROOT}/submissions/${state.topicId}/${subId}`).update({teacherGood: !isGood}).then(()=>{
+            showMsg(isGood ? '잘했어요를 취소했어요.' : '⭐ 잘했어요를 줬어요!');
+            renderTeacherTopic();
+          });
+        };
       });
       box.querySelectorAll('[data-done]').forEach(b => {
         b.onclick = () => {
@@ -1443,7 +1459,7 @@ function renderTeacherPrint(){
           <div class="print-checks">
             <label><input type="checkbox" id="pOverview" ${prefs.overview?'checked':''}> 맨 앞에 학급 전체 제출 현황표</label>
             <label><input type="checkbox" id="pLined" ${prefs.lined?'checked':''}> 줄 공책 배경</label>
-            <label><input type="checkbox" id="pStamp" ${prefs.stamp?'checked':''}> 완료한 글에 '참 잘했어요' 도장</label>
+            <label><input type="checkbox" id="pStamp" ${prefs.stamp?'checked':''}> 학생별 칭찬 도장 (첫 장에 1개)</label>
             <label><input type="checkbox" id="pFeedback" ${prefs.feedback?'checked':''}> 선생님 첨삭(빨간 글씨)도 함께</label>
           </div>
           <button class="btn" id="doPrintBtn" style="width:100%;">🖨️ 인쇄하기</button>
@@ -1497,7 +1513,8 @@ function renderTeacherPrint(){
             if(st.k !== 'absent') counted++;
             if(st.k === 'done' || st.k === 'sub') written++;
             const map = { done:['done','○'], sub:['sub','△'], draft:['draft','✎'], none:['miss','✕'], absent:['absent','결'] };
-            const [cls, mark] = map[st.k];
+            let [cls, mark] = map[st.k];
+            if(st.s && st.s.submitted !== false && st.s.teacherGood){ cls = 'good'; mark = '★'; }
             return `<td class="${cls}">${mark}</td>`;
           }).join('');
           return `<tr><td class="nm">${n} ${esc(nameByNum[String(n)] || '')}</td>${cells}<td><b>${written}</b>/${counted}</td></tr>`;
@@ -1511,7 +1528,7 @@ function renderTeacherPrint(){
               <thead><tr><th>번호 이름</th>${topicIds.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>작성</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
-            <div class="pp-sub" style="margin-top:8px;">○ 완료 · △ 제출(확인 전) · ✎ 쓰다 만 글 · <span style="color:#c0392b;font-weight:700;">✕ 안 씀</span> · 결 결석</div>
+            <div class="pp-sub" style="margin-top:8px;"><span style="color:#d99a00;font-weight:700;">★ 잘했어요</span> · ○ 완료 · △ 제출(확인 전) · ✎ 쓰다 만 글 · <span style="color:#c0392b;font-weight:700;">✕ 안 씀</span> · 결 결석</div>
             <ol class="pp-legend">${topicIds.map((id,i)=>`<li><b>${i+1}</b> ${esc(topics[id].title)} <span style="color:#9aa0ae;">(${topicDateStr(topics[id]).slice(5).replace('-','/')})</span></li>`).join('')}</ol>
           </div>
         `);
@@ -1524,8 +1541,18 @@ function renderTeacherPrint(){
         const counted = list.filter(x => x.k !== 'absent').length;
         const written = list.filter(x => x.k === 'done' || x.k === 'sub').length;
         const doneCnt = list.filter(x => x.k === 'done').length;
+        const goodCnt = list.filter(x => (x.k === 'done' || x.k === 'sub') && x.s.teacherGood).length;
         const missCnt = list.filter(x => x.k === 'none' || x.k === 'draft').length;
         const pct = counted ? Math.round(written / counted * 100) : 0;
+        // 칭찬 도장: 제출 90% 이상 + ⭐잘했어요 50% 이상 / 제출 90% 이상 / 그 밖(1편 이상 낸 경우)
+        const goodPct = counted ? goodCnt / counted * 100 : 0;
+        let award = null;
+        if(prefs.stamp && counted && written > 0){
+          if(pct >= 90 && goodPct >= 50) award = { c:'#d64541', top:'최고의 글쓴이', main:'꾸준히 쓰고<br>멋지게 다듬은<br>진짜 작가예요!' };
+          else if(pct >= 90) award = { c:'#2b5fd9', top:'성실한 글쓴이', main:'빠짐없이<br>꾸준히 글쓰기에<br>참여했어요!' };
+          else award = { c:'#d9822b', top:'노력하는 글쓴이', main:'한 편 한 편<br>쓰려고 애쓴<br>노력이 멋져요!' };
+        }
+        const awardHtml = award ? `<div class="pp-award" style="--sc:${award.c};"><div class="pp-award-top">${award.top}</div><div class="pp-award-main">${award.main}</div></div>` : '';
 
         const rowHtml = list.map((x, i) => {
           let st = '', chk = '<span style="color:#b6bbc6;">–</span>', cls = '';
@@ -1534,6 +1561,7 @@ function renderTeacherPrint(){
           else if(x.k === 'draft'){ st = '<span class="st-draft">✎ 쓰다 말았어요</span>'; cls = 'miss'; }
           else if(x.k === 'none'){ st = '✕ 안 썼어요'; cls = 'miss'; }
           else { st = '결석'; cls = 'absent'; }
+          if(x.s && x.s.submitted !== false && x.s.teacherGood) chk += ' <span class="st-good">⭐</span>';
           return `<tr class="${cls}"><td class="c" style="color:#9aa0ae;">${i+1}</td><td class="c">${topicDateStr(x.topic).slice(5).replace('-','/')}</td><td>${esc(x.topic.title)}</td><td class="c st">${st}</td><td class="c">${chk}</td></tr>`;
         }).join('');
 
@@ -1544,10 +1572,9 @@ function renderTeacherPrint(){
             <div class="pp-entry">
               <div class="pp-entry-head">
                 <span class="pp-entry-no">${String(i+1).padStart(2,'0')}</span>
-                <span class="pp-entry-title">${esc(x.topic.title)}</span>
+                <span class="pp-entry-title">${esc(x.topic.title)}${x.s.teacherGood ? ' <span class="st-good" style="font-size:13px;">⭐ 잘했어요</span>' : ''}</span>
                 <span class="pp-entry-date">${topicDateStr(x.topic).replace(/-/g,'.')}</span>
               </div>
-              ${prefs.stamp && x.k === 'done' ? `<div class="pp-stamp">참<br>잘했어요</div>` : ''}
               <div class="pp-entry-text ${prefs.lined ? 'lined' : ''}">${esc(x.s.text || '')}</div>
               ${fb ? `<div class="pp-fb"><b class="lbl">선생님 첨삭</b>${fb}</div>` : ''}
             </div>
@@ -1560,8 +1587,9 @@ function renderTeacherPrint(){
             <div class="pp-head">
               <div>
                 <h1 class="pp-name"><small>${n}번</small>${name ? esc(name) : '<span style="color:#c9cfdb;">__________</span>'}</h1>
-                <div class="pp-sub">주제 ${counted}개 중 <b style="color:#23262e;">${written}개</b> 냈어요 · 선생님 확인 완료 ${doneCnt}개${missCnt ? ` · <b style="color:#c0392b;">아직 안 낸 글 ${missCnt}개</b>` : ''}</div>
+                <div class="pp-sub">주제 ${counted}개 중 <b style="color:#23262e;">${written}개</b> 냈어요 · 선생님 확인 완료 ${doneCnt}개${goodCnt ? ` · <b class="st-good">⭐ 잘했어요 ${goodCnt}개</b>` : ''}${missCnt ? ` · <b style="color:#c0392b;">아직 안 낸 글 ${missCnt}개</b>` : ''}</div>
               </div>
+              ${awardHtml}
               <div class="pp-rate">
                 <div class="pp-rate-num">${pct}<span>%</span></div>
                 <div class="pp-bar"><i style="width:${pct}%;background:${pct >= 80 ? '#2fa86b' : pct >= 50 ? '#4f7cff' : '#e08a2c'};"></i></div>
