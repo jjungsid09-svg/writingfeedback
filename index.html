@@ -69,7 +69,10 @@
   .sub-item{border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
   .sub-item .meta{font-size:13px;color:var(--muted);margin-bottom:6px;}
   .sub-item .text{white-space:pre-wrap;line-height:1.85;font-size:calc(15px * var(--write-scale));margin:8px 0;}
-  .back{background:none;border:none;color:var(--primary);cursor:pointer;font-size:14px;margin-bottom:12px;padding:0;}
+  /* 뒤로 버튼: 스크롤을 내려도 화면 위쪽에 따라다녀요 */
+  .back{position:sticky;top:10px;z-index:40;background:var(--card);border:1px solid var(--border);color:var(--primary);cursor:pointer;
+    font-size:14px;font-weight:700;margin-bottom:12px;padding:8px 16px 8px 12px;border-radius:999px;box-shadow:0 3px 10px rgba(30,40,80,.12);font-family:inherit;}
+  .back:hover{border-color:var(--primary);}
   .loading{color:var(--muted);font-size:14px;}
   .empty{color:var(--muted);text-align:center;padding:30px 0;font-size:14px;}
   .rec-card{border-left:4px solid var(--primary);}
@@ -1379,7 +1382,7 @@ function renderTeacherMarkup(){
         teacherMarkup: html, teacherCorrectedText: correctedText, teacherSent: true, teacherSentAt: Date.now()
       });
       document.getElementById('sendStatus').textContent = '학생에게 보냈어요!';
-      setTimeout(()=>{ state.view='teacherTopic'; render(); }, 700);
+      setTimeout(()=>{ if(history.state && history.state.idx > 0) history.back(); else { state.view='teacherTopic'; render(); } }, 700);
     };
   });
 }
@@ -1738,7 +1741,69 @@ function renderTeacherPrint(){
 }
 
 /* ---------------- 라우터 ---------------- */
+/* ---------------- 브라우저 뒤로가기 ----------------
+   화면을 옮길 때마다 방문 기록을 남겨서, 브라우저/휴대폰의 뒤로가기를 누르면
+   사이트 밖으로 나가지 않고 바로 전 화면으로 돌아가요. 보던 위치(스크롤)도 기억해요. */
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let navFromPop = false;
+function viewKey(s){
+  return [s.role, s.view, s.topicId || '', s.view === 'teacherMarkup' ? (s.currentSubId || '') : '', s.view === 'recommendedTopic' ? (s.recTopicId || '') : ''].join('|');
+}
+function navSnapshot(){
+  return { role: state.role, view: state.view, topicId: state.topicId, currentSubId: state.currentSubId, recTopicId: state.recTopicId };
+}
+function recordNav(){
+  const key = viewKey(state);
+  const cur = history.state;
+  if(!cur || !cur.key){
+    history.replaceState({ ...navSnapshot(), key, idx: 0, scrollY: 0 }, '');
+  } else if(cur.key !== key && cur.view === 'teacherLogin' && state.role === 'teacher'){
+    // 로그인 화면은 기록에서 지워서, 뒤로가기 때 다시 안 나오게
+    history.replaceState({ ...navSnapshot(), key, idx: cur.idx || 0, scrollY: 0 }, '');
+  } else if(cur.key !== key){
+    history.replaceState({ ...cur, scrollY: window.scrollY }, '');
+    history.pushState({ ...navSnapshot(), key, idx: (cur.idx || 0) + 1, scrollY: 0 }, '');
+    window.scrollTo(0, 0);
+  }
+}
+function restoreScroll(y){
+  if(!y){ window.scrollTo(0, 0); return; }
+  let tries = 0;
+  const tick = () => {
+    tries++;
+    const maxY = document.documentElement.scrollHeight - window.innerHeight;
+    if(maxY >= y - 2 || tries > 25){ window.scrollTo(0, Math.min(y, Math.max(maxY, 0))); return; }
+    setTimeout(tick, 80);
+  };
+  setTimeout(tick, 60);
+}
+window.addEventListener('popstate', e => {
+  const s = e.state;
+  if(!s || !s.view) return;
+  stopLive();
+  state.role = s.role; state.view = s.view; state.topicId = s.topicId;
+  state.currentSubId = s.currentSubId; state.recTopicId = s.recTopicId;
+  if(state.role === 'student' && !state.student) state.student = loadStudentInfo();
+  if(state.role === 'student' && !state.student && state.view === 'write') state.view = 'enterInfo';
+  setNav();
+  navFromPop = true;
+  render();
+  navFromPop = false;
+  restoreScroll(s.scrollY || 0);
+});
+// 화면 안의 '‹ 뒤로' 버튼도 브라우저 뒤로가기와 똑같이 움직여요 (보던 위치로 돌아감)
+document.addEventListener('click', e => {
+  const btn = e.target.closest && e.target.closest('button.back');
+  if(!btn) return;
+  if(history.state && history.state.idx > 0){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    history.back();
+  }
+}, true);
+
 function render(){
+  if(!navFromPop) recordNav();
   if(state.view!=='teacherTopic') stopLive();
   app.classList.toggle('wide', state.role==='teacher' && state.view==='teacherPrint');
   if(state.role==='student'){
@@ -1758,6 +1823,7 @@ function render(){
     else renderTeacherHome();
   }
 }
+history.replaceState(null, '');
 render();
 </script>
 </body>
