@@ -431,7 +431,7 @@ function renderTopicList(){
 function renderEnterInfo(){
   const saved = loadStudentInfo();
   app.innerHTML = `
-    <button class="back" id="backBtn">‹ 주제 목록으로</button>
+    <button class="back" id="backBtn" data-direct="1">‹ 주제 목록으로</button>
     <div class="card">
       <h2>내 정보 입력</h2>
       <label>번호</label>
@@ -472,7 +472,7 @@ function renderWrite(){
     }
 
     app.innerHTML = `
-      <button class="back" id="backBtn">‹ 이전으로</button>
+      <button class="back" id="backBtn" data-direct="1">‹ 이전으로</button>
       <div class="card">
         <h2>${esc(topic.title)}</h2>
         <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">${esc(state.student.number)}번 ${esc(state.student.name)}</div>
@@ -1794,7 +1794,7 @@ window.addEventListener('popstate', e => {
 // 화면 안의 '‹ 뒤로' 버튼도 브라우저 뒤로가기와 똑같이 움직여요 (보던 위치로 돌아감)
 document.addEventListener('click', e => {
   const btn = e.target.closest && e.target.closest('button.back');
-  if(!btn) return;
+  if(!btn || btn.dataset.direct) return; // data-direct 버튼은 원래 정해진 화면으로 이동
   if(history.state && history.state.idx > 0){
     e.preventDefault();
     e.stopImmediatePropagation();
