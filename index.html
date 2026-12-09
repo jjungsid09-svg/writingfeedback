@@ -193,8 +193,13 @@
   .pp-legend li{break-inside:avoid;margin-bottom:2px;}
   .pp-legend b{display:inline-block;min-width:20px;color:#4f7cff;}
 
+  .print-page{position:relative;}
+  .pp-pages{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:#4f7cff;background:#eef2ff;border-radius:10px;padding:2px 8px;font-family:var(--ui-font);}
+  .print-page.pp-blank{min-height:0;height:auto;padding:14px;background:repeating-linear-gradient(45deg,#f6f7fa,#f6f7fa 8px,#eef0f4 8px,#eef0f4 16px);box-shadow:none;border:1.5px dashed #c3c9d6;}
+  .pp-blank-note{text-align:center;color:#8a90a0;font-size:12.5px;font-weight:600;}
   @media print{
     @page{size:A4;margin:14mm 13mm;}
+    .print-page.pp-blank{background:none;border:none;height:1px;padding:0;}
     *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}
     body{background:#fff !important;}
     header, .no-print, #toastMsg{display:none !important;}
@@ -1437,6 +1442,7 @@ function renderTeacherPrint(){
       lined: saved.lined !== false,
       stamp: saved.stamp !== false,
       feedback: !!saved.feedback,
+      duplex: saved.duplex !== false,
     };
 
     app.innerHTML = `
@@ -1461,6 +1467,7 @@ function renderTeacherPrint(){
             <label><input type="checkbox" id="pLined" ${prefs.lined?'checked':''}> 줄 공책 배경</label>
             <label><input type="checkbox" id="pStamp" ${prefs.stamp?'checked':''}> 학생별 칭찬 도장 (첫 장에 1개)</label>
             <label><input type="checkbox" id="pFeedback" ${prefs.feedback?'checked':''}> 선생님 첨삭(빨간 글씨)도 함께</label>
+            <label><input type="checkbox" id="pDuplex" ${prefs.duplex?'checked':''}> 양면 인쇄 (학생마다 새 종이에서 시작)</label>
           </div>
           <button class="btn" id="doPrintBtn" style="width:100%;">🖨️ 인쇄하기</button>
           <div class="notice" style="margin:12px 0 0;">인쇄 창에서 <b>대상 → PDF로 저장</b>을 고르면 PDF 파일로 받을 수 있어요. 색과 줄이 안 나오면 인쇄 창의 <b>설정 더보기 → 배경 그래픽</b>을 켜주세요.</div>
@@ -1481,6 +1488,7 @@ function renderTeacherPrint(){
       prefs.lined = document.getElementById('pLined').checked;
       prefs.stamp = document.getElementById('pStamp').checked;
       prefs.feedback = document.getElementById('pFeedback').checked;
+      prefs.duplex = document.getElementById('pDuplex').checked;
       const { student, from, to, ...keep } = prefs;
       savePrintPrefs(keep);
     }
@@ -1611,22 +1619,113 @@ function renderTeacherPrint(){
         p.style.setProperty('--pf', f.css);
         p.style.setProperty('--ps', f.scale);
       });
-      document.getElementById('pCount').textContent = `미리보기 · ${nums.length}명${prefs.overview && prefs.student === 'all' && topicIds.length ? ' + 현황표' : ''} (실제 쪽수는 글 길이에 따라 늘어날 수 있어요)`;
+      return paginate();
+    }
+
+    /* 양면 인쇄: 학생(또는 현황표)마다 쪽수를 세어, 홀수 쪽으로 끝나면 빈 쪽을 하나 넣어
+       다음 학생이 항상 새 종이 앞면에서 시작하게 해요. (인쇄 여백 A4 · 14mm/13mm 기준) */
+    let paginateToken = 0;
+    async function paginate(){
+      const token = ++paginateToken;
+      const preview = document.getElementById('printPreview');
+      if(document.fonts && document.fonts.ready){ try{ await document.fonts.ready; }catch(e){} }
+      if(token !== paginateToken) return;
+      preview.querySelectorAll('.pp-blank, .pp-pages').forEach(el => el.remove());
+      const sheets = [...preview.querySelectorAll('.print-page')];
+      const meas = document.createElement('div');
+      meas.style.cssText = 'position:absolute;left:-99999px;top:0;width:184mm;visibility:hidden;';
+      document.body.appendChild(meas);
+      const mm = meas.getBoundingClientRect().width / 184;
+      const pageH = 269 * mm - 3;
+      let total = 0;
+      sheets.forEach((sheet, idx) => {
+        const c = sheet.cloneNode(true);
+        c.style.width = 'auto'; c.style.maxWidth = 'none'; c.style.minHeight = '0';
+        c.style.margin = '0'; c.style.padding = '0'; c.style.boxShadow = 'none';
+        meas.innerHTML = ''; meas.appendChild(c);
+        const n = countPrintPages(c, pageH);
+        total += n;
+        const tag = document.createElement('div');
+        tag.className = 'pp-pages no-print';
+        tag.textContent = `${n}쪽`;
+        sheet.appendChild(tag);
+        if(prefs.duplex && n % 2 === 1 && idx < sheets.length - 1){
+          const blank = document.createElement('div');
+          blank.className = 'print-page pp-blank';
+          blank.innerHTML = '<div class="pp-blank-note no-print">양면 인쇄용 빈 쪽 (다음 학생이 새 종이에서 시작해요)</div>';
+          sheet.after(blank);
+          total += 1;
+        }
+      });
+      meas.remove();
+      const people = prefs.student === 'all' ? rosterNums.length : 1;
+      const paper = prefs.duplex ? Math.ceil(total / 2) : total;
+      document.getElementById('pCount').textContent =
+        `미리보기 · ${people}명 · 총 ${total}쪽 · 종이 약 ${paper}장${prefs.duplex ? ' (양면)' : ''}`;
+    }
+
+    function countPrintPages(root, pageH){
+      const base = root.getBoundingClientRect().top;
+      const atoms = []; // [top, bottom, 다음 쪽에서 반복되는 표 머리 높이]
+      const add = (t, b, rep) => atoms.push([t - base, b - base, rep || 0]);
+      const lineBoxes = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+        const rows = [];
+        [...range.getClientRects()].forEach(r => {
+          if(r.height === 0) return;
+          const mid = (r.top + r.bottom) / 2;
+          const row = rows.find(x => Math.abs(x.mid - mid) < lh / 2);
+          if(!row) rows.push({ mid, t: mid - lh / 2, b: mid + lh / 2 });
+        });
+        return rows.sort((a, b) => a.t - b.t);
+      };
+      [...root.children].forEach(el => {
+        if(el.classList.contains('no-print') || getComputedStyle(el).position === 'absolute') return;
+        if(el.tagName === 'TABLE'){
+          const head = el.tHead ? el.tHead.getBoundingClientRect() : null;
+          const hh = head ? head.height : 0;
+          if(head) add(head.top, head.bottom);
+          [...(el.tBodies[0] ? el.tBodies[0].rows : [])].forEach(tr => { const r = tr.getBoundingClientRect(); add(r.top, r.bottom, hh); });
+          return;
+        }
+        if(el.classList.contains('pp-entry')){
+          const hr = el.querySelector('.pp-entry-head').getBoundingClientRect();
+          const lines = lineBoxes(el.querySelector('.pp-entry-text'));
+          if(lines.length){ add(hr.top, Math.max(hr.bottom, lines[0].b)); lines.slice(1).forEach(l => add(l.t, l.b)); }
+          else add(hr.top, hr.bottom);
+          const fb = el.querySelector('.pp-fb');
+          if(fb) lineBoxes(fb).forEach(l => add(l.t, l.b));
+          return;
+        }
+        const r = el.getBoundingClientRect();
+        add(r.top, r.bottom);
+      });
+      let pages = 1, start = 0;
+      atoms.forEach(([t, b, rep]) => {
+        if(b - start > pageH){
+          pages++;
+          start = t - rep;
+          while(b - start > pageH){ pages++; start += pageH; }
+        }
+      });
+      return pages;
     }
 
     ['pClass'].forEach(id => document.getElementById(id).addEventListener('input', buildPreview));
-    ['pStudent','pFrom','pTo','pFont','pOverview','pLined','pStamp','pFeedback']
+    ['pStudent','pFrom','pTo','pFont','pOverview','pLined','pStamp','pFeedback','pDuplex']
       .forEach(id => document.getElementById(id).addEventListener('change', buildPreview));
 
-    document.getElementById('doPrintBtn').onclick = () => {
-      buildPreview();
+    document.getElementById('doPrintBtn').onclick = async () => {
+      await buildPreview();
       const old = document.title;
       const who = prefs.student === 'all' ? '전체' : `${prefs.student}번${nameByNum[prefs.student] ? '_' + nameByNum[prefs.student] : ''}`;
       document.title = `${prefs.className || '우리반'}_글쓰기모음_${who}_${todayStr()}`;
       const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
       window.addEventListener('afterprint', restore);
       // 웹 글꼴이 다 내려받아진 다음 인쇄
-      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => window.print());
+      window.print();
     };
 
     buildPreview();
