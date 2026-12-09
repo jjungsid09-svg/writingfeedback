@@ -168,6 +168,8 @@
   .pp-entry-text.lined{
     background-image:linear-gradient(to bottom, transparent calc(2.1em - 1px), #dde2ec calc(2.1em - 1px));
     background-size:100% 2.1em;background-position:0 6px;
+    /* 쪽이 넘어가도 줄이 글씨에 맞게, 쪽마다 줄을 새로 그려요 */
+    -webkit-box-decoration-break:clone;box-decoration-break:clone;
   }
   .pp-head{position:relative;}
   .pp-award{flex:none;width:118px;height:118px;border-radius:50%;border:3px solid var(--sc);color:var(--sc);
