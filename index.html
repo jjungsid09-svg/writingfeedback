@@ -4,6 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>우리반 글쓰기</title>
+<meta name="theme-color" content="#4f7cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  // 주소 끝에 ?teacher 가 붙으면 '선생님용 앱'으로: 홈 화면 아이콘·이름·시작 화면을 선생님용으로
+  (function(){
+    if(!/[?&]teacher\b/.test(location.search)) return;
+    document.title = '글쓰기 선생님';
+    const add = (tag, attrs) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v)); document.head.appendChild(el); };
+    add('link', { rel:'manifest', href:'manifest-teacher.webmanifest' });
+    add('link', { rel:'apple-touch-icon', href:'icon-teacher.png' });
+    add('link', { rel:'icon', type:'image/png', href:'icon-teacher.png' });
+    add('meta', { name:'apple-mobile-web-app-title', content:'글쓰기 선생님' });
+  })();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -237,6 +253,8 @@ const firebaseConfig = {
   projectId: "writingfeedback-69661",
 };
 const TEACHER_PASSWORD = "0521";
+const TEACHER_APP = /[?&]teacher\b/.test(location.search);   // 선생님용 주소로 열었는지
+const TEACHER_KEEP_KEY = 'wfTeacherKeep';                    // 이 기기에서 로그인 유지
 const DB_ROOT = "writingFeedbackApp";
 const STUDENT_KEY = "wfStudentInfo";
 /* ====================================================================== */
@@ -270,6 +288,23 @@ function fontSelectHtml(id, selected){
 try{ applyWriteFont(localStorage.getItem(FONT_CACHE_KEY) || DEFAULT_FONT); }catch(e){ applyWriteFont(DEFAULT_FONT); }
 db.ref(`${DB_ROOT}/settings/writingFont`).once('value').then(s => { if(s.val()) applyWriteFont(s.val()); }).catch(()=>{});
 
+/* ---------------- 붙여넣기 막기 (학생 글쓰기 칸) ---------------- */
+let blockPaste = true; // 기본: 막기
+db.ref(`${DB_ROOT}/settings/blockPaste`).on('value', s => { blockPaste = s.val() !== false; }, () => {});
+function guardNoPaste(el){
+  const deny = e => {
+    if(!blockPaste) return;
+    e.preventDefault();
+    showMsg('✏️ 복사해서 붙여넣기는 할 수 없어요. 내 생각을 직접 써 주세요!');
+  };
+  el.addEventListener('paste', deny);
+  el.addEventListener('drop', deny);
+  // 휴대폰·태블릿 키보드의 '클립보드에서 붙여넣기'도 막기
+  el.addEventListener('beforeinput', e => {
+    if(['insertFromPaste','insertFromPasteAsQuotation','insertFromDrop','insertFromYank'].includes(e.inputType)) deny(e);
+  });
+}
+
 function saveStudentInfo(student){ localStorage.setItem(STUDENT_KEY, JSON.stringify(student)); }
 function loadStudentInfo(){ try{ return JSON.parse(localStorage.getItem(STUDENT_KEY)||'null'); }catch(e){ return null; } }
 
@@ -279,7 +314,10 @@ const navTeacher = document.getElementById('navTeacher');
 
 let state = { role: 'student', view: 'topicList', topicId: null, teacherOk: false, student: null, currentSubId: null };
 
-navStudent.onclick = () => { state = {role:'student', view:'topicList', topicId:null, teacherOk:false, student:null, currentSubId:null}; setNav(); render(); };
+navStudent.onclick = () => {
+  let keep = false; try{ keep = localStorage.getItem(TEACHER_KEEP_KEY) === '1'; }catch(e){}
+  state = {role:'student', view:'topicList', topicId:null, teacherOk:keep, student:null, currentSubId:null}; setNav(); render();
+};
 navTeacher.onclick = () => { state.role='teacher'; state.view = state.teacherOk ? 'teacherHome' : 'teacherLogin'; setNav(); render(); };
 
 function setNav(){
@@ -496,6 +534,7 @@ function renderWrite(){
     const writeArea = document.getElementById('writeArea');
     autoGrow(writeArea);
     writeArea.addEventListener('input', () => autoGrow(writeArea));
+    guardNoPaste(writeArea);
     writeArea.addEventListener('keydown', function(e){
       if(e.key === 'Tab'){
         e.preventDefault();
@@ -763,15 +802,25 @@ function renderTeacherLogin(){
     <div class="card">
       <h2>🔒 선생님 로그인</h2>
       <label>비밀번호</label>
-      <input type="password" id="pwInput">
+      <input type="password" id="pwInput" inputmode="numeric">
+      <div class="checkbox-row">
+        <input type="checkbox" id="keepLoginBox" ${TEACHER_APP ? 'checked' : ''}>
+        <label style="margin:0;" for="keepLoginBox">이 기기에서 로그인 유지 (내 휴대폰에서만 켜 주세요)</label>
+      </div>
       <button class="btn" id="loginBtn">로그인</button>
     </div>
   `;
-  document.getElementById('loginBtn').onclick = () => {
+  const tryLogin = () => {
     if(document.getElementById('pwInput').value === TEACHER_PASSWORD){
+      try{
+        if(document.getElementById('keepLoginBox').checked) localStorage.setItem(TEACHER_KEEP_KEY, '1');
+        else localStorage.removeItem(TEACHER_KEEP_KEY);
+      }catch(e){}
       state.teacherOk = true; state.view='teacherHome'; render();
     } else showMsg('비밀번호가 틀렸어요.');
   };
+  document.getElementById('loginBtn').onclick = tryLogin;
+  document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
 }
 
 /* ---------------- 선생님: 홈(주제 추가/목록) ---------------- */
@@ -804,6 +853,10 @@ function renderTeacherHome(){
       <input type="text" id="rosterExcludedInput" placeholder="예: 23, 17">
       <button class="btn secondary" id="saveRosterBtn">학급 설정 저장</button>
       <div id="rosterSaveStatus" style="margin-top:8px;font-size:13px;color:var(--good);"></div>
+      <label class="checkbox-row" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);color:var(--text);font-weight:600;cursor:pointer;">
+        <input type="checkbox" id="blockPasteBox" ${blockPaste ? 'checked' : ''}> 학생 글쓰기 칸에서 복사·붙여넣기 막기
+      </label>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">켜 두면 다른 곳의 글을 붙여넣거나 끌어다 놓을 수 없어요. 누르면 바로 적용돼요.</div>
     </div>
     <div class="card">
       <h2>🔤 글씨체</h2>
@@ -823,7 +876,15 @@ function renderTeacherHome(){
       </div>
       <div id="exportStatus" style="margin-top:8px;font-size:13px;color:var(--muted);"></div>
     </div>
+    <div style="text-align:center;margin-top:6px;">
+      <button type="button" id="logoutBtn" style="background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer;font-family:inherit;">이 기기에서 로그아웃</button>
+    </div>
   `;
+  document.getElementById('logoutBtn').onclick = () => {
+    try{ localStorage.removeItem(TEACHER_KEEP_KEY); }catch(e){}
+    state.teacherOk = false; state.view = 'teacherLogin'; render();
+    showMsg('로그아웃했어요.');
+  };
   const fontSelect = document.getElementById('fontSelect');
   const previewFont = () => {
     const f = fontOf(fontSelect.value);
@@ -858,6 +919,13 @@ function renderTeacherHome(){
     document.getElementById('rosterMaxInput').value = settings.max || 25;
     document.getElementById('rosterExcludedInput').value = (settings.excluded || []).join(', ');
   });
+  document.getElementById('blockPasteBox').onchange = e => {
+    const on = e.target.checked;
+    db.ref(`${DB_ROOT}/settings/blockPaste`).set(on).then(() => {
+      blockPaste = on;
+      showMsg(on ? '이제 학생 글쓰기 칸에서 붙여넣기가 막혀요.' : '붙여넣기를 다시 허용했어요.');
+    });
+  };
   document.getElementById('saveRosterBtn').onclick = () => {
     const max = parseInt(document.getElementById('rosterMaxInput').value, 10) || 25;
     const excludedRaw = document.getElementById('rosterExcludedInput').value.trim();
@@ -1823,6 +1891,19 @@ function render(){
     else renderTeacherHome();
   }
 }
+// 선생님용 주소(?teacher)로 열면 바로 선생님 화면, 로그인 유지가 켜져 있으면 비밀번호 없이
+(function(){
+  let keep = false;
+  try{ keep = localStorage.getItem(TEACHER_KEEP_KEY) === '1'; }catch(e){}
+  if(TEACHER_APP){
+    state.role = 'teacher';
+    state.teacherOk = keep;
+    state.view = keep ? 'teacherHome' : 'teacherLogin';
+    setNav();
+  } else if(keep){
+    state.teacherOk = true; // 학생 화면으로 열어도, 선생님 탭 누르면 로그인 없이
+  }
+})();
 history.replaceState(null, '');
 render();
 </script>

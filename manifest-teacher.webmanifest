@@ -1,0 +1,17 @@
+{
+  "name": "우리반 글쓰기 (선생님)",
+  "short_name": "글쓰기 선생님",
+  "start_url": "./?teacher",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#4f7cff",
+  "icons": [
+    {
+      "src": "icon-teacher.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
